@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Our story</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#bfdde6">
+<meta property="og:title" content="Our story">
+<meta property="og:description" content="For Maya, from Saroj">
+<meta property="og:image" content="https://saroj009.github.io/sunflowers-for-maya/our-story/cover.jpg">
+<link rel="preload" href="fonts/RozhaOne-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Kalam-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Rozha;src:url(fonts/RozhaOne-Regular.woff2) format("woff2")}
+@font-face{font-family:Kalam;src:url(fonts/Kalam-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:Kalam;src:url(fonts/Kalam-Bold.woff2) format("woff2");font-weight:700}
+:root{--ink:#1d3448;--paper:#fffdf8;--his:#e8a013;--hers:#d8335f;--night:#101a3a}
+*{box-sizing:border-box;margin:0}
+html{background:#bfdde6;-webkit-text-size-adjust:100%}
+body{color:var(--ink);font:400 20px/1.4 Kalam,cursive;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+
+/* the sky goes from morning to night as the story moves */
+.sky,.sky i{position:fixed;inset:0;height:100lvh;pointer-events:none}
+.sky{z-index:-1}
+.sky .day{background:linear-gradient(#bfdde6,#e9f0e4)}
+.sky .dusk{background:linear-gradient(#8a86b8,#f0a58f 62%,#ffd2a0);opacity:0}
+.sky .dark{background:linear-gradient(#0b1230,#24305f);opacity:0}
+.sky canvas{position:absolute;inset:0;width:100%;height:100%}
+
+main{position:relative;width:min(100%,560px);margin:0 auto}
+.threads{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.threads path,.heart path{fill:none;stroke-width:3.5;stroke-linecap:round}
+.his{stroke:var(--his)}.hers{stroke:var(--hers)}
+
+.open{position:relative;min-height:100svh;text-align:center}
+.open h1{position:absolute;left:0;right:0;bottom:36svh;font:400 clamp(58px,18.5vw,104px)/.95 Rozha,serif;letter-spacing:-.01em}
+.name{position:absolute;font-weight:700;font-size:24px;line-height:1}
+.name.a{left:22px;top:calc(11svh - 32px)}
+.name.b{right:22px;top:calc(20svh - 32px)}
+.open button{position:absolute;left:50%;top:67svh;transform:translateX(-50%)}
+button{font:700 20px/1 Kalam,cursive;color:#fff;background:var(--ink);border:0;border-radius:30px;min-height:58px;padding:4px 30px 0;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--his);outline-offset:4px}
+
+.moment{position:relative;padding:0 0 26svh;display:flex}
+.moment:nth-child(odd){justify-content:flex-end}
+.print{position:relative;margin:0 22px;width:fit-content;max-width:min(84%,430px);background:var(--paper);padding:13px 13px 18px;border-radius:3px;box-shadow:0 1px 2px #1a1f3a40,0 14px 34px #1a1f3a3d;transform:rotate(var(--tilt));transform-origin:50% 0;transition:transform 1.4s cubic-bezier(.3,1.6,.5,1)}
+.print.waiting{transform:rotate(calc(var(--tilt)*-2.2))}
+.print::before{content:"";position:absolute;left:50%;top:-9px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:linear-gradient(115deg,var(--his) 50%,var(--hers) 50%);box-shadow:0 1px 3px #0005}
+.frame{position:relative;overflow:hidden;background:#d9d5cc}
+.frame{width:min(70vw,390px,calc(60svh*var(--ratio,.8)))}
+.frame img{display:block;width:100%;height:auto}
+/* each photo develops like an instant print */
+.frame::after{content:"";position:absolute;inset:0;background:#d9d5cc;opacity:0;transition:opacity 2.6s ease-out .3s}
+.waiting .frame::after{opacity:1}
+.empty{display:grid;place-content:center;text-align:center;font-size:19px;color:#5b574e;border:2px dashed #8d887c}
+.empty b{font-size:26px}
+time,.when{display:block;margin-top:12px;font-weight:700;font-size:17px;line-height:1.3;color:#a3224a}
+.print p{font-size:21px;line-height:1.32;margin-top:12px;overflow-wrap:break-word;contain:inline-size}
+
+.end{position:relative;min-height:100svh;display:grid;place-items:center;align-content:center;gap:34px;color:#fff;text-align:center;padding:0 20px 90px}
+.heart{position:relative;width:min(80vw,380px)}
+.heart>svg:first-child{display:block;width:100%;overflow:visible}
+.heart path.half{stroke-width:3.6;stroke-dasharray:1;stroke-dashoffset:1}
+.heart.drawn path.half{stroke-dashoffset:0;transition:stroke-dashoffset 4s cubic-bezier(.45,0,.3,1)}
+.heart h2{position:absolute;inset:37% 0 auto;font:400 clamp(35px,10.6vw,52px)/1.08 Rozha,serif;opacity:0}
+.sign{font-size:24px;opacity:0}
+.drawn h2,.drawn+.sign{opacity:1;transition:opacity 1.8s 2.6s}
+.drawn+.sign{transition-delay:3.8s}
+
+.when+p{margin-top:2px}
+.heart{cursor:pointer}
+.spark{position:absolute;left:50%;top:50%;width:20px;margin:-10px;pointer-events:none;opacity:0}
+.end{overflow:hidden}
+
+.bar{position:fixed;z-index:2;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;transition:opacity .5s}
+.bar[hidden]{display:none}
+.bar button{min-height:46px;font-size:17px;padding:3px 20px 0;background:#141d3dd9}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;transition-delay:0s!important}}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><i class="day"></i><i class="dusk"></i><i class="dark"><canvas></canvas></i></div>
+<main>
+  <svg class="threads" aria-hidden="true"><path class="his"/><path class="hers"/></svg>
+  <section class="open">
+    <span class="name a">Saroj</span><span class="name b">Maya</span>
+    <h1>Our<br>story</h1>
+    <button id="start">Maya, open it</button>
+  </section>
+  <section class="end">
+    <div class="heart">
+      <svg viewBox="0 0 200 180" aria-hidden="true">
+        <path class="his half" pathLength="1" d="M100 48C88 8 14 2 12 64C10 112 72 142 100 174"/>
+        <path class="hers half" pathLength="1" d="M100 48C112 8 186 2 188 64C190 112 128 142 100 174"/>
+      </svg>
+      <h2>I love you,<br>Maya</h2>
+    </div>
+    <p class="sign">Your Saroj</p>
+  </section>
+</main>
+<div class="bar" hidden><button id="walk">Pause</button><button id="sound">Sound off</button></div>
+<audio id="song" src="music.m4a" loop preload="auto"></audio>
+<script src="story.js"></script>
+<script>
+{
+  const $ = s => document.querySelector(s);
+  const main = $("main"), end = $(".end"), svg = $(".threads"), song = $("#song"), bar = $(".bar"),
+        walkButton = $("#walk"), soundButton = $("#sound"), heart = $(".heart");
+  const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls || ""; if (text) e.textContent = text; return e; };
+
+  // ---- the prints
+  const TILT = [-2.4, 1.8, -1.3, 2.6, -2, 1.4];
+  STORY.forEach((m, i) => {
+    const moment = make("section", "moment"), print = make("article", "print waiting"), frame = make("div", "frame");
+    print.style.setProperty("--tilt", TILT[i % 6] + "deg");
+    if (m.photo) {
+      const img = make("img");
+      img.alt = "Saroj and Maya"; img.width = m.width; img.height = m.height;
+      img.loading = i < 3 ? "eager" : "lazy"; img.decoding = "async"; img.src = "photos/" + m.photo;
+      frame.style.setProperty("--ratio", m.width / m.height);
+      frame.append(img);
+    } else {
+      frame.classList.add("empty");
+      frame.style.aspectRatio = i % 3 == 1 ? "4/3" : "4/5";
+      frame.append(make("b", "", "Photo " + (i + 1)), "goes here");
+    }
+    print.append(frame);
+    if (m.date || !m.photo) print.append(make("span", "when", m.date || "The date"));
+    if (m.caption || !m.photo) print.append(make("p", "", m.caption || "Your caption"));
+    moment.append(print);
+    main.insertBefore(moment, end);
+  });
+  const prints = [...document.querySelectorAll(".print")];
+
+  // ---- two threads: they start apart, meet at the first photo and cross between all the others
+  const paths = [...svg.querySelectorAll("path")];
+  const STEPS = 1500;
+  let tables = [], stops = [];
+  function layout() {
+    const box = main.getBoundingClientRect(), w = box.width, vh = innerHeight, x0 = -box.left - 10;
+    const at = e => { const r = e.getBoundingClientRect(); return { y: r.top - box.top, h: r.height }; };
+    const knots = prints.map(p => {
+      const m = p.parentElement;
+      return { x: p.offsetLeft + p.offsetWidth / 2, y: m.offsetTop, h: p.offsetHeight };
+    });
+    const h = at(heart), dip = { x: w / 2, y: h.y + 48 / 180 * h.h, h: 0 };
+    const all = [...knots, dip], open = $(".open").offsetHeight;
+    paths.forEach((path, side) => {
+      const s = side ? 1 : -1, y0 = open * (side ? .20 : .11), from = side ? w - x0 : x0;
+      const first = all[0], edge = w / 2 - s * w * .42, tie = open * .67 + 29;
+      let d = `M${from} ${y0}C${w / 2 - s * w * .1} ${y0 - 10} ${edge} ${open * .3} ${edge} ${open * .5}`
+            + `C${edge} ${open * .64} ${w / 2 - s * w * .24} ${tie} ${w / 2} ${tie}S${first.x + s * 120} ${first.y - 70} ${first.x} ${first.y}`;
+      for (let i = 1; i < all.length; i++) {
+        const a = all[i - 1], b = all[i], out = a.y + a.h, gap = b.y - out, mid = out + gap / 2, mx = (a.x + b.x) / 2;
+        d += `L${a.x + s * 34} ${out - 24}C${a.x + s * 62} ${out + gap * .22} ${mx + s * 52} ${mid - gap * .2} ${mx} ${mid}`
+           + `S${b.x - s * 46} ${b.y - gap * .16} ${b.x} ${b.y}`;
+      }
+      path.setAttribute("d", d);
+      const total = path.getTotalLength(), table = [];
+      for (let i = 0, low = 0; i <= STEPS; i++) { low = Math.max(low, path.getPointAtLength(total * i / STEPS).y); table.push(low); }
+      tables[side] = { total, table };
+      path.style.strokeDasharray = total + " " + total;
+    });
+    stops = [0, ...knots.map(k => k.y + k.h / 2 - vh / 2), document.documentElement.scrollHeight - vh];
+    paint();
+  }
+
+  // ---- stars for the last part
+  function stars() {
+    const c = $("canvas"), dpr = Math.min(devicePixelRatio, 2), w = c.width = c.clientWidth * dpr, h = c.height = c.clientHeight * dpr, g = c.getContext("2d");
+    let n = 7; const rnd = () => (n = n * 16807 % 2147483647) / 2147483647;
+    g.fillStyle = "#fff";
+    for (let i = 0; i < 130; i++) { g.globalAlpha = .25 + rnd() * .7; g.beginPath(); g.arc(rnd() * w, rnd() * h, (.4 + rnd() ** 3 * 1.3) * dpr, 0, 7); g.fill(); }
+  }
+
+  // ---- little hearts fly out when the two threads meet, and again each time she taps the heart
+  function burst() {
+    if (calm || !heart.classList.contains("drawn")) return;
+    for (let i = 0; i < 30; i++) {
+      const e = document.createElementNS("http://www.w3.org/2000/svg", "svg"), a = Math.random() * 6.283, r = 110 + Math.random() * 190;
+      e.setAttribute("viewBox", "0 0 20 18"); e.setAttribute("class", "spark");
+      e.innerHTML = `<path style="stroke:none;fill:var(--${i % 2 ? "his" : "hers"})" d="M10 4C8-1 0-1 0 6C0 11 7 14 10 18C13 14 20 11 20 6C20-1 12-1 10 4Z"/>`;
+      heart.append(e);
+      const x = Math.cos(a) * r, y = Math.sin(a) * r, size = .4 + Math.random() * .9, turn = Math.random() * 80 - 40;
+      e.animate([
+        { transform: "scale(0)", opacity: 1 },
+        { transform: `translate(${x * .8}px,${y * .8 - 20}px) rotate(${turn / 2}deg) scale(${size})`, opacity: 1, offset: .35, easing: "ease-in-out" },
+        { transform: `translate(${x}px,${y + 110}px) rotate(${turn}deg) scale(${size * .8})`, opacity: 0 },
+      ], { duration: 2600 + Math.random() * 1600, easing: "cubic-bezier(.1,.7,.3,1)" }).onfinish = () => e.remove();
+    }
+  }
+  heart.onclick = burst;
+
+  // ---- everything that follows the scroll
+  const ramp = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+  const dusk = $(".dusk"), dark = $(".dark"), theme = $('meta[name="theme-color"]');
+  let shade = 0;
+  function paint() {
+    if (!tables[1]) return;
+    const vh = innerHeight, y = scrollY, p = y / Math.max(1, document.documentElement.scrollHeight - vh);
+    dusk.style.opacity = ramp(p, .22, .55); dark.style.opacity = ramp(p, .62, .9);
+    const now = p > .76 ? 2 : p > .4 ? 1 : 0;
+    if (now != shade) { shade = now; theme.content = document.documentElement.style.backgroundColor = ["#bfdde6", "#8a86b8", "#0b1230"][now]; }
+    const tip = y + vh * .8;
+    paths.forEach((path, i) => {
+      const { total, table } = tables[i]; let k = table.findIndex(v => v > tip);
+      path.style.strokeDashoffset = calm || k < 0 ? 0 : total * (1 - k / STEPS);
+    });
+    for (const e of prints) if (e.classList.contains("waiting") && e.getBoundingClientRect().top < vh * .62) e.classList.remove("waiting");
+    if (heart.getBoundingClientRect().top < vh * .5 && !heart.classList.contains("drawn")) { heart.classList.add("drawn"); setTimeout(burst, 3900); }
+  }
+  addEventListener("scroll", paint, { passive: true });
+  let width = 0;
+  addEventListener("resize", () => { if (innerWidth != width) { width = innerWidth; stars(); layout(); } });
+
+  // ---- the walk: on every third bar (6 seconds) of the music, move to the next photo
+  const PHRASE = 6;
+  let walking = false, going = 0, last = -1;
+  const phrase = () => Math.floor((song.paused ? performance.now() / 1000 : song.currentTime) / PHRASE);
+  function moveTo(to, done) {
+    const from = scrollY, t0 = performance.now(), id = ++going, time = calm ? 1 : 2400;
+    requestAnimationFrame(function step(t) {
+      if (id != going) return;
+      const u = Math.min(1, Math.max(0, (t - t0) / time)), e = u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2;
+      scrollTo(0, from + (to - from) * e);
+      if (u < 1) requestAnimationFrame(step); else done && done();
+    });
+  }
+  function next() {
+    const to = stops.find(s => s > scrollY + 40);
+    if (to === undefined) { setWalking(false); return; }
+    moveTo(to, to == stops.at(-1) && (() => setWalking(false)));
+  }
+  const atEnd = () => scrollY > stops.at(-1) - 60;
+  const label = () => { walkButton.textContent = walking ? "Pause" : atEnd() ? "Play again" : "Play"; };
+  function setWalking(on) {
+    walking = on; if (!on) going++;
+    last = phrase(); label();
+  }
+  setInterval(() => { if (walking && phrase() != last) { last = phrase(); next(); } }, 60);
+
+  const playSong = () => song.play().catch(() => {});
+  $("#start").onclick = () => { song.currentTime = 0; playSong(); bar.hidden = false; setWalking(true); last = 0; next(); };
+  walkButton.onclick = () => {
+    if (walking) { setWalking(false); song.pause(); return; }
+    if (atEnd()) {
+      going++; scrollTo(0, 0); song.currentTime = 0;
+      heart.classList.remove("drawn"); prints.forEach(p => p.classList.add("waiting"));
+      paint(); playSong(); setWalking(true); last = 0; return;
+    }
+    playSong(); setWalking(true); next();
+  };
+  soundButton.onclick = () => { song.muted = !song.muted; soundButton.textContent = song.muted ? "Sound on" : "Sound off"; };
+  // her finger always wins: a swipe stops the walk and the music plays on
+  const take = () => { going++; if (walking) setWalking(false); };
+  addEventListener("wheel", take, { passive: true });
+  addEventListener("touchmove", take, { passive: true });
+  addEventListener("scroll", label, { passive: true });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && !song.paused) { song.pause(); setWalking(false); } });
+
+  width = innerWidth; stars(); layout();
+  document.fonts.ready.then(layout);
+  addEventListener("load", layout);
+}
+</script>
+</body>
+</html>
