@@ -13,7 +13,19 @@
 html,body{height:100%;margin:0;overflow:hidden}
 html{color-scheme:light;background:#6d1f38}
 body{position:relative;height:100dvh;color:#5a1230;font:17px/1.4 Georgia,"Times New Roman",serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-#sky{position:absolute;inset:0;width:100%;height:100%}
+#sky,.side{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.side{transform-origin:10% 100%;animation:sway 6s ease-in-out infinite alternate;will-change:transform}
+.side+.side{transform-origin:90% 100%;animation-duration:7.4s;animation-direction:alternate-reverse}
+@keyframes sway{from{transform:rotate(-1.3deg)}to{transform:rotate(1.3deg)}}
+.mote{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(#fffbe6,#ffe58a 35%,#ffe58a00 70%);pointer-events:none;opacity:0;animation:drift 9s linear infinite}
+@keyframes drift{20%{opacity:1}75%{opacity:.9}to{opacity:0;transform:translate(var(--x),-46vh)}}
+#jar svg{animation:nudge 5s ease-in-out 1.5s infinite;transform-origin:50% 96%}
+.started #jar svg{animation:none}
+@keyframes nudge{0%,80%,to{transform:none}84%,92%{transform:rotate(-2deg)}88%,96%{transform:rotate(2deg)}}
+#bouquet g.f{transform-box:view-box;transform-origin:150px 372px}
+#sound{position:absolute;right:14px;bottom:calc(4% + env(safe-area-inset-bottom)*.6 + 4px);width:46px;height:46px;padding:11px;border:0;border-radius:50%;background:#4d0f2899;color:#ffe3a0;cursor:pointer}
+#sound:focus-visible{outline:3px solid #fff}#sound[aria-pressed=false] .on{display:none}#sound[aria-pressed=true] .off{display:none}
+@media(prefers-reduced-motion:reduce){.side,.mote,#jar svg{animation:none}}
 #table{position:absolute;inset:auto 0 0;height:27%;background:linear-gradient(#a63a4a,#6d1f38);border-top:5px solid #e07a62}
 header{position:absolute;inset:calc(4.5% + env(safe-area-inset-top)) 16px auto;text-align:center}
 h1{margin:0;font:400 clamp(42px,min(13vw,8dvh),76px)/1.1 Vibes,"Snell Roundhand",cursive}
@@ -35,10 +47,12 @@ dialog::backdrop{background:none}
 </head>
 <body>
 <svg id="sky" preserveAspectRatio="xMidYMax slice" viewBox="0 0 390 844" aria-hidden="true"></svg>
+<svg class="side" preserveAspectRatio="xMidYMax slice" viewBox="0 0 390 844" aria-hidden="true"></svg><svg class="side" preserveAspectRatio="xMidYMax slice" viewBox="0 0 390 844" aria-hidden="true"></svg>
 <div id="table"></div>
 <header><h1 id="title">Reasons I love you</h1><p id="count" aria-live="polite">For Maya</p></header>
 <button id="jar" aria-label="Take a note from the jar"></button>
 <button id="take" class="pill">Take a note</button>
+<button id="sound" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/><path class="on" d="M16.5 9q2 3 0 6M19 6.5q4 5.5 0 11"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <dialog id="note" aria-labelledby="words">
   <div id="paper"><svg viewBox="0 0 52 48" aria-hidden="true"><path d="M26 46C8 32 1 23 3 13 6 0 21 0 26 11 31 0 46 0 49 13 51 23 44 32 26 46Z" fill="#d8324f"/><path d="M9 15C10 8 16 7 19 10" fill="none" stroke="#ff9aa5" stroke-width="3" stroke-linecap="round"/></svg><p id="words"></p></div>
   <button id="keep" class="pill">Fold it up</button>
@@ -63,13 +77,24 @@ const flower = (x, y, r, lean, dim) => {
   <g transform="scale(1 .94) rotate(${lean*.4})">${ring(16, r, r*.24, dim ? "#f09a3a" : "#f0a01e", .5)}${ring(16, r*.9, r*.22, dim ? "#f8b04a" : "#ffcb35", 0)}
   <circle r="${r*.42}" fill="${dim ? "#a5552f" : "#6b2a1c"}"/><circle r="${r*.27}" fill="${dim ? "#8f4428" : "#4d1a14"}"/></g></g>`;
 };
+// one flower head, for the bouquet that grows out of the empty jar
+const bloom = (x, y, r) => `<g transform="translate(${x} ${y})">${[[1,"#f0a01e",.5],[.88,"#ffcb35",0]].map(([k, c, off]) => Array.from({length: 16}, (_, i) =>
+  `<path d="M0 0C${r*.24} ${-r*k*.45} ${r*.17} ${-r*k*.85} 0 ${-r*k}C${-r*.17} ${-r*k*.85} ${-r*.24} ${-r*k*.45} 0 0" fill="${c}" transform="rotate(${(i+off)*22.5})"/>`).join("")).join("")}<circle r="${r*.4}" fill="#6b2a1c"/><circle r="${r*.26}" fill="#4d1a14"/></g>`;
 $("sky").innerHTML = `<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#f9a27c"/><stop offset=".45" stop-color="#ffc27a"/><stop offset=".75" stop-color="#ffe3a0"/></linearGradient></defs>
 <rect x="-1500" width="3400" height="844" fill="url(#g)"/>
 <circle cx="195" cy="400" r="205" fill="#ffd98c" opacity=".55"/><circle cx="195" cy="400" r="150" fill="#fff0bd"/>
 <path d="M-1500 540Q-900 440 -300 530T300 500T900 520T1900 490V844H-1500Z" fill="#f2a06a"/>
 <path d="M-1500 580Q-800 520 -100 575T500 555T1900 560V844H-1500Z" fill="#dd7f56"/>
-${Array.from({length: 46}, (_, i) => flower(-900 + i*48, 560 + rnd(i)*26, 15 + rnd(i+50)*7, 4, true)).join("")}
-${[[28,420,58,14],[366,372,64,-16],[-62,500,54,8],[462,488,56,-8],[-170,400,66,12],[570,390,66,-12],[-290,480,60,8],[690,470,60,-8]].map(a => flower(...a)).join("")}`;
+${Array.from({length: 46}, (_, i) => flower(-900 + i*48, 560 + rnd(i)*26, 15 + rnd(i+50)*7, 4, true)).join("")}`;
+
+const side = document.querySelectorAll(".side");
+[[28,420,58,14],[-62,500,54,8],[-170,400,66,12],[-290,480,60,8]].forEach(a => side[0].innerHTML += flower(...a));
+[[366,372,64,-16],[462,488,56,-8],[570,390,66,-12],[690,470,60,-8]].forEach(a => side[1].innerHTML += flower(...a));
+if (!calm) for (let i = 0; i < 16; i++) {
+  const m = document.createElement("i"); m.className = "mote";
+  m.style.cssText = `left:${rnd(i+3)*96}%;top:${45+rnd(i+40)*40}%;--x:${(rnd(i+60)-.5)*120}px;animation-delay:${-rnd(i+80)*9}s;scale:${.5+rnd(i+90)*.8}`;
+  $("table").after(m);
+}
 
 /* ---------- the jar ---------- */
 const GLASS = "M78 62C78 88 34 92 34 140V346Q34 384 74 384H226Q266 384 266 346V140C266 92 222 88 222 62Z";
@@ -87,6 +112,7 @@ $("jar").innerHTML = `<svg viewBox="0 0 300 400" aria-hidden="true">
 <ellipse cx="160" cy="386" rx="150" ry="13" fill="#4d0f28" opacity=".5"/>
 <path d="${GLASS}" fill="#fff6dc" opacity=".42"/><path d="M222 62C222 88 266 92 266 140V346Q266 384 226 384H196Q238 380 238 340V140C238 100 200 92 200 62Z" fill="#c9604f" opacity=".2"/>
 <ellipse cx="150" cy="50" rx="80" ry="11" fill="#fff6dc" opacity=".5"/>
+<g id="bouquet" visibility="hidden">${[[84,30,43],[218,24,45],[150,-8,51]].map(([x,y,q]) => `<g class="f"><path d="M${x} ${y}Q${150+(x-150)*.35} 190 ${150-(x-150)*.5} 372" fill="none" stroke="#5f7a35" stroke-width="8"/><path d="M${150+(x-150)*.3} 210q34 -40 58 -6q-26 28 -58 6" fill="#7f9b42"/><path d="M${150+(x-150)*.1} 270q-34 -40 -58 -6q26 28 58 6" fill="#6d8a3a"/>${bloom(x,y,q)}</g>`).join("")}</g>
 <g id="pile">${spots.map(folded).join("")}</g>
 <path d="${GLASS}" fill="none" stroke="#fffaf0" stroke-width="4" opacity=".9"/>
 <path d="M52 146V322" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".75"/><path d="M52 344v6" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".75"/><path d="M250 150V250" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/>
@@ -95,22 +121,34 @@ $("jar").innerHTML = `<svg viewBox="0 0 300 400" aria-hidden="true">
 <path d="M196 88Q206 100 204 112" fill="none" stroke="#b5793a" stroke-width="3"/>
 <g transform="translate(204 110) rotate(9)"><path d="M0 0L30 13V58H-30V13Z" fill="#ffd04a"/><path d="M0 0L30 13V58H16V7Z" fill="#f0a93a" opacity=".6"/><circle cy="11" r="4" fill="#b5793a"/><text y="43" text-anchor="middle" font-family="Vibes,cursive" font-size="25" fill="#a01c40">Maya</text></g>
 </svg>`;
+const heads = [...$("bouquet").children];
 const pile = [...$("pile").children];
 
 /* ---------- a music box: each note in the jar plays the next bit of the tune ---------- */
-let ac;
+let ac, music = true, bar = 0, next = 0;
 const TUNE = [[60,64,67,72],[57,64,69,72],[65,69,72,77],[67,71,74,79],[64,67,72,76],[57,60,64,69],[65,69,72,76],[67,71,74,79]];
-function chime(list, gap = .16) {
+function chime(list, gap = .16, loud = 1, at = 0) {
+  if (!music) return;
   try {
     ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
     list.forEach((m, i) => [[1,.16,1.9],[3.01,.04,.7]].forEach(([k, vol, len]) => {
-      const t = ac.currentTime + .03 + i*gap, o = ac.createOscillator(), g = ac.createGain();
+      const t = Math.max(at, ac.currentTime + .03) + i*gap, o = ac.createOscillator(), g = ac.createGain();
       o.frequency.value = 440 * 2**((m+12-69)/12) * k;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t+.005); g.gain.exponentialRampToValueAtTime(.0004, t+len);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol*loud, t+.005); g.gain.exponentialRampToValueAtTime(.0004, t+len);
       o.connect(g).connect(ac.destination); o.start(t); o.stop(t+len);
     }));
   } catch {}
 }
+
+// a quiet song underneath, one bar every 3 seconds, from her first tap on
+setInterval(() => {
+  if (!ac || !music || document.hidden || ac.state !== "running") { next = 0; return; }
+  const now = ac.currentTime;
+  if (!next) next = now + 2.4;
+  if (next - now < 1) { const c = TUNE[bar++ % TUNE.length].map(m => m - 12); chime([c[0], c[1], c[2], c[3], c[2], c[1]], .5, .3, next); next += 3; }
+}, 300);
+document.addEventListener("visibilitychange", () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+$("sound").onclick = () => { music = !music; $("sound").setAttribute("aria-pressed", music); if (ac) music ? ac.resume() : ac.suspend(); if (music) chime([72,76,79]); };
 
 /* ---------- taking notes ---------- */
 let opened = 0, busy = false;
@@ -123,7 +161,8 @@ function label() {
 }
 async function take() {
   if (busy) return;
-  if (opened === N) { opened = 0; pile.forEach((p, i) => { p.style.visibility = ""; if (!calm) p.animate([{opacity: 0}, {opacity: 1}], {duration: 300, delay: i*60, fill: "backwards"}); }); label(); return; }
+  document.body.classList.add("started");
+  if (opened === N) { opened = 0; $("bouquet").setAttribute("visibility", "hidden"); pile.forEach((p, i) => { p.style.visibility = ""; if (!calm) p.animate([{opacity: 0}, {opacity: 1}], {duration: 300, delay: i*60, fill: "backwards"}); }); label(); return; }
   busy = true;
   const i = opened++, from = pile[N-1-i], box = from.getBoundingClientRect(), text = REASONS[i];
   chime(TUNE[i % TUNE.length]);
@@ -148,9 +187,11 @@ async function take() {
 }
 function petals() {
   chime([60,64,67,72,76,79,84,79,76,84], .2);
+  $("bouquet").setAttribute("visibility", "visible");
   if (calm) return;
+  heads.forEach((h, i) => h.animate([{transform: "scale(.02)"}, {transform: "scale(1.06) rotate(2deg)", offset: .75}, {transform: "none"}], {duration: 1700, delay: i*350, fill: "backwards", easing: "cubic-bezier(.3,.6,.3,1)"}));
   const r = $("jar").getBoundingClientRect();
-  for (let i = 0; i < 28; i++) {
+  for (let i = 0; i < 44; i++) {
     const e = document.createElement("i"); e.className = "petal"; if (i%3 === 0) e.style.background = "#d8324f";
     e.style.left = r.x + r.width*(.3+rnd(i)*.4) + "px"; e.style.top = r.y + r.height*.12 + "px"; document.body.append(e);
     const x = (rnd(i+70)-.5)*innerWidth*.95, up = r.height*(.3+rnd(i+30)*.6);
