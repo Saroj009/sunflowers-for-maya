@@ -1,14 +1,13 @@
-// The notes in the jar. One line for each reason, in Saroj's own words.
-// These are placeholders until Saroj sends the real ones.
+// The notes in the jar. One line for each reason; change, add or remove lines freely.
 const REASONS = [
-  "Saroj's reason 1 goes here",
-  "Saroj's reason 2 goes here",
-  "Saroj's reason 3 goes here",
-  "Saroj's reason 4 goes here",
-  "Saroj's reason 5 goes here",
-  "Saroj's reason 6 goes here",
-  "Saroj's reason 7 goes here",
-  "Saroj's reason 8 goes here",
-  "Saroj's reason 9 goes here",
-  "Saroj's reason 10 goes here",
+  "I love your smile. It can fix my whole day.",
+  "I love how calm I feel when I'm with you.",
+  "I love hearing your voice, even when we talk about nothing at all.",
+  "I love that I can be completely myself with you.",
+  "I love your kind heart.",
+  "I love how ordinary days feel special when you're in them.",
+  "I love that you're the first person I want to tell everything to.",
+  "I love the way you make me want to be better.",
+  "I love every little thing that makes you you.",
+  "I love you today, and I'll love you even more tomorrow.",
 ];
