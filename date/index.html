@@ -21,7 +21,13 @@ body.yes{--sky:#ffa984;--hill:#3f9150}
 main{position:relative;height:100%;max-width:520px;margin:auto;padding:max(26px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;text-align:center}
 h1{margin:0;font-weight:850;font-size:clamp(34px,min(11.4vw,6.6vh),58px);line-height:1.02;letter-spacing:-.01em;text-wrap:balance}
 #say{margin:10px 0 0;min-height:1.35em}
-#flower{flex:1;min-height:0;width:100%;overflow:visible;display:block;margin-top:6px}
+.stage{position:relative;flex:1;min-height:0;width:100%;margin-top:6px}
+#flower{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transition:opacity .9s}
+#bouquet{--fade:#0000,#000 9%,#000 91%,#0000;position:absolute;inset:0;margin:auto;height:100%;aspect-ratio:9/10;max-width:100%;object-fit:cover;-webkit-mask:linear-gradient(90deg,var(--fade)),linear-gradient(#0000,#000 5%,#000 96%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,var(--fade)),linear-gradient(#0000,#000 5%,#000 96%,#0000);mask-composite:intersect;opacity:0;pointer-events:none;transition:opacity 1.2s .3s}
+body.night{--sky:#050407;--hill:#050407;color:#ffe08a}
+.night #flower{opacity:0}
+.night #bouquet{opacity:1}
+.night button:focus-visible{outline-color:#ffe08a}
 .petal{transform-box:view-box;transform-origin:0 0;transition:transform .5s cubic-bezier(.3,1.7,.5,1),opacity .2s}
 .petal.off{transform:scale(0);opacity:0;transition:none}
 #head{animation:sway 3.6s ease-in-out infinite alternate}
@@ -63,6 +69,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <main>
 <h1 id="ask">Maya, will you go out with me?</h1>
 <p id="say" aria-live="polite">The sunflower wants to know too.</p>
+<div class="stage">
 <svg id="flower" viewBox="-160 -160 320 380" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
   <path d="M0 40C10 110-8 160 0 260" fill="none" stroke="#2f7d35" stroke-width="13" stroke-linecap="round"/>
   <path d="M2 190C40 140 88 150 104 160 84 196 40 204 2 190Z" fill="#37913d"/>
@@ -79,6 +86,8 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
     <g fill="#ff7a9f" opacity=".75"><ellipse cx="-39" cy="14" rx="9" ry="6"/><ellipse cx="39" cy="14" rx="9" ry="6"/></g>
   </g>
 </svg>
+<video id="bouquet" src="bouquet.mp4" muted playsinline preload="auto" disablepictureinpicture aria-label="A bouquet of sunflowers made of tiny words, blooming in the dark"></video>
+</div>
 <div class="answers">
   <button id="yes">Yes</button>
   <button id="no"><span>No</span><svg viewBox="-26 0 52 26" aria-hidden="true" fill="none" stroke="#2e1407" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path class="leg" d="M-11 5V19H-18"/><path class="leg" d="M11 5V19H18"/></svg></button>
@@ -88,7 +97,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
     <button data-say="Dinner it is.">Dinner</button>
     <button data-say="Movie night it is.">A movie</button>
     <button data-say="Coffee and a walk it is.">Coffee and a walk</button>
-    <button data-say="Surprise me.">Surprise me</button>
+    <button data-say="A long drive it is.">Long drive</button>
   </div>
   <button id="send">Send me your answer</button>
 </div>
@@ -238,13 +247,30 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   });
   addEventListener("resize", () => { running?.cancel(); no.classList.remove("run"); at = { x: 0, y: 0 }; no.style.transform = ""; });
 
+  // ---- night falls and the bouquet from the film blooms ----
+  const bringBouquet = () => {
+    const film = $("bouquet");
+    let shown = false;
+    const night = () => {
+      if (shown) return;
+      shown = true; document.body.classList.add("night");
+      document.querySelector("meta[name=theme-color]").content = "#050407";
+    };
+    const still = () => { if (shown) return; film.pause(); film.removeAttribute("src"); film.poster = "bouquet.jpg"; film.load(); night(); };
+    if (calm) return still();
+    // it starts inside her tap, out of sight, so the phone lets it play; the first two seconds are only the lead-in
+    film.addEventListener("timeupdate", () => { if (film.currentTime >= 2) night(); });
+    film.play().catch(() => setTimeout(still, 2200));
+    setTimeout(still, 7000);
+  };
+
   // ---- she said yes ----
   const accept = () => {
     if (document.body.classList.contains("yes")) return;
     wake(); tune(); document.body.classList.add("yes");
     document.querySelector("meta[name=theme-color]").content = "#ffa984";
     $("ask").textContent = "It\u2019s a date!"; say.textContent = "What should we do?";
-    mouth("joy"); burst();
+    mouth("joy"); burst(); bringBouquet();
     petals.forEach((p, i) => setTimeout(() => p.classList.remove("off"), 60 * i));
   };
   yes.addEventListener("click", accept);
