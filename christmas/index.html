@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A Christmas gift for Maya</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1230">
+<meta name="robots" content="noindex">
+<meta name="description" content="Tap the gift.">
+<meta property="og:title" content="A Christmas gift for Maya">
+<meta property="og:description" content="Tap the gift.">
+<meta property="og:image" content="https://saroj009.github.io/sunflowers-for-maya/christmas/preview.jpg">
+<link rel="preload" href="Parisienne.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Parisienne;src:url(Parisienne.woff2) format("woff2");font-display:block}
+*{box-sizing:border-box}
+html{color-scheme:dark;background:#0a1230}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;position:relative;color:#fff1d0;font:18px/1.4 Georgia,"Times New Roman",serif;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hint{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 9%);margin:0;padding:0 20px;text-align:center;transition:opacity .7s;pointer-events:none;text-shadow:0 0 24px #0a1230}
+#hint b{display:block;font:400 clamp(38px,11.5vw,56px)/1.15 Parisienne,cursive}
+#hint span{display:block;margin-top:10px;color:#c9d6f5}
+#hint.gone{opacity:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button[hidden]{display:none}
+#gift{position:absolute;border-radius:24px}
+#again{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:44px;padding:0 22px;border-radius:22px;background:#0f1a40;white-space:nowrap}
+button:focus-visible{outline:3px solid #ffd77a;outline-offset:3px}
+#words{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<p id="hint"><b>Maya, this is for you</b><span>Tap the gift</span></p>
+<button id="gift" aria-label="Open the gift"></button>
+<button id="again" hidden>Open it again</button>
+<p id="words" aria-live="polite"></p>
+<audio id="music" src="music.m4a" preload="auto"></audio>
+<script>
+{
+// The words, and the second each line starts to appear (the music changes there).
+const LINES = [
+  { text: "Merry Christmas", at: 7.5, size: 43, y: 48 },
+  { text: "I love you", at: 13.5, size: 52, y: 112 },
+  { text: "Maya", at: 19.5, size: 100, y: 203 },
+];
+const LID = .95, CLIMB = 1.5, STAR = 6, END = 38;
+
+const $ = id => document.getElementById(id);
+const canvas = $("scene"), g = canvas.getContext("2d"), music = $("music");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TAU = Math.PI * 2, { sin, cos, min, max, random, abs } = Math;
+const clamp = (v, a = 0, b = 1) => min(b, max(a, v));
+const ease = v => { v = clamp(v); return v * v * (3 - 2 * v); };
+const mix = (a, b, k) => a + (b - a) * k;
+const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const sheet = (w, h) => { const c = document.createElement("canvas"); c.width = max(1, Math.ceil(w)); c.height = max(1, Math.ceil(h)); return c; };
+
+function glow(rgb, core = .12) {
+  const c = sheet(64, 64), x = c.getContext("2d"), r = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, "#fff"); r.addColorStop(core, `rgba(${rgb},.95)`); r.addColorStop(core + .16, `rgba(${rgb},.32)`); r.addColorStop(1, `rgba(${rgb},0)`);
+  x.fillStyle = r; x.fillRect(0, 0, 64, 64); return c;
+}
+const GOLD = glow("255,196,92"), RED = glow("255,84,74"), ROSE = glow("255,140,170"), ICE = glow("170,205,255"), WARM = glow("255,176,84", .01);
+const FLAKE = (() => { const c = sheet(32, 32), x = c.getContext("2d"), r = x.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(.45, "rgba(240,246,255,.75)"); r.addColorStop(1, "rgba(230,240,255,0)"); x.fillStyle = r; x.fillRect(0, 0, 32, 32); return c; })();
+
+let W, H, D, u, cx, tree, box, back, dark, lit, bulbs, words, flakes, stars, sparks = [];
+let open = false, T = 0, waiting = false;
+
+// a point on the garland that winds up the tree, s from 0 (bottom) to 1 (top)
+function garland(s) {
+  const a = -1.2 + s * TAU * 6, r = mix(tree.r * .93, 5 * u, s ** .92);
+  return { x: cx + sin(a) * r, y: tree.base - 26 * u - s * (tree.h - 38 * u) + cos(a) * r * .17, z: cos(a) };
+}
+
+function paintBack() {
+  back = sheet(W * D, H * D);
+  const x = back.getContext("2d"), rnd = seeded(7); x.scale(D, D);
+  const sky = x.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#080e29"); sky.addColorStop(.42, "#16275a"); sky.addColorStop(.68, "#3d568f"); sky.addColorStop(.8, "#7187b5");
+  x.fillStyle = sky; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < W * H / 2600; i++) {
+    x.globalAlpha = .2 + rnd() * .6; x.fillStyle = rnd() < .2 ? "#ffe9c4" : "#dfe9ff";
+    x.beginPath(); x.arc(rnd() * W, rnd() ** 1.4 * H * .6, .4 + rnd() * .8, 0, TAU); x.fill();
+  }
+  x.globalAlpha = 1;
+  const hill = (y, amp, seed, top, low, trees, th) => {
+    const at = px => y + sin(px / (190 * u) + seed) * amp + sin(px / (83 * u) + seed * 2.3) * amp * .35;
+    x.fillStyle = trees;
+    if (th) for (let px = -20; px < W + 20; px += (5 + rnd() * 13) * u) {
+      const h = th * (.5 + rnd() * .8), b = at(px) + 3 * u, w = h * .26;
+      for (let k = 0; k < 4; k++) { const ty = b - h + k * h * .2, tw = w * (.35 + k * .22); x.beginPath(); x.moveTo(px, ty); x.lineTo(px + tw, ty + h * .4); x.lineTo(px - tw, ty + h * .4); x.fill(); }
+    }
+    const f = x.createLinearGradient(0, y - amp, 0, y + 120 * u); f.addColorStop(0, top); f.addColorStop(1, low);
+    x.fillStyle = f; x.beginPath(); x.moveTo(0, H); for (let px = 0; px <= W + 4; px += 4) x.lineTo(px, at(px)); x.lineTo(W, H); x.fill();
+    return at;
+  };
+  const b = tree.base;
+  hill(b - 118 * u, 14 * u, 1.1, "#6d83b4", "#5a70a4", "#4a5f94", 26 * u);
+  const mid = hill(b - 72 * u, 13 * u, 3.6, "#8ea3cf", "#6f86b8", "#2c4074", 46 * u);
+  // a small cabin with its lights on
+  const kx = cx - min(W * .36, 330 * u), ky = mid(kx) + 5 * u, s = u;
+  x.fillStyle = "#2b1d2b"; x.fillRect(kx - 20 * s, ky - 20 * s, 40 * s, 22 * s);
+  x.fillStyle = "#3a2836"; x.fillRect(kx + 8 * s, ky - 45 * s, 7 * s, 18 * s);
+  x.fillStyle = "#e6eeff"; x.beginPath(); x.moveTo(kx - 27 * s, ky - 17 * s); x.lineTo(kx, ky - 41 * s); x.lineTo(kx + 27 * s, ky - 17 * s); x.lineTo(kx + 22 * s, ky - 15 * s); x.lineTo(kx, ky - 33 * s); x.lineTo(kx - 22 * s, ky - 15 * s); x.fill();
+  x.fillStyle = "#ffcf73"; x.fillRect(kx - 14 * s, ky - 14 * s, 9 * s, 9 * s); x.fillRect(kx + 5 * s, ky - 14 * s, 9 * s, 9 * s);
+  x.fillStyle = "#2b1d2b"; x.fillRect(kx - 10 * s, ky - 14 * s, 1 * s, 9 * s); x.fillRect(kx + 9 * s, ky - 14 * s, 1 * s, 9 * s);
+  x.globalCompositeOperation = "lighter"; x.globalAlpha = .55; x.drawImage(WARM, kx - 50 * s, ky - 58 * s, 100 * s, 100 * s);
+  x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
+  hill(b - 14 * u, 7 * u, 5.2, "#d3dff7", "#8fa5d2", "", 0);
+  // soft shadows under the tree and the gift, and glints in the snow
+  const shade = (sx, sy, rx, ry, a) => { x.save(); x.translate(sx, sy); x.scale(rx, ry); const r = x.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, `rgba(38,54,108,${a})`); r.addColorStop(1, "rgba(38,54,108,0)"); x.fillStyle = r; x.fillRect(-1, -1, 2, 2); x.restore(); };
+  shade(cx, b + 2 * u, tree.r * 1.15, 24 * u, .75); shade(box.x + 6 * u, box.y, box.w * .85, 15 * u, .7);
+  x.fillStyle = "#fff"; for (let i = 0; i < W / 4; i++) { x.globalAlpha = .25 + rnd() * .6; x.fillRect(rnd() * W, b + rnd() * (H - b), 1.1, 1.1); }
+}
+
+// the tree, drawn needle by needle; once asleep in the blue night, once lit
+function paintTree(on) {
+  const c = sheet((tree.r * 2 + 40 * u) * D, (tree.h + 50 * u) * D), x = c.getContext("2d"), rnd = seeded(21);
+  x.scale(D, D); x.translate(tree.r + 20 * u, tree.h + 20 * u); x.lineCap = "round";
+  x.fillStyle = on ? "#6b4028" : "#2b2436"; x.fillRect(-8 * u, -34 * u, 16 * u, 40 * u);
+  const tiers = 13;
+  for (let k = 0; k < tiers; k++) {
+    const f = k / (tiers - 1), y0 = -mix(46 * u, tree.h - 4 * u, f ** .94), R = mix(tree.r, 13 * u, f ** .9), n = Math.round(mix(34, 12, f));
+    const arms = Array.from({ length: n }, (_, i) => (i + rnd() * .8) / n * TAU).sort((p, q) => cos(p) - cos(q));
+    for (const a of arms) {
+      const z = cos(a), L = R * (.84 + rnd() * .24), ex = sin(a) * L, ey = y0 + R * .2 + z * L * .17 + 11 * u, steps = Math.round(9 + L / u / 7);
+      for (let i = 1; i <= steps; i++) {
+        const q = i / steps, px = ex * q, py = mix(y0 - 9 * u, ey, q ** 1.35);
+        for (const side of [-1, 1]) {
+          const ln = (4 + 7 * (1 - q * .55)) * u, dir = Math.atan2(ey - y0 + 9 * u, ex || .01) + side * (.55 + rnd() * .5);
+          const light = clamp((z + 1) * .27 + q * .4 + rnd() * .22 - .12);
+          x.strokeStyle = on ? `hsl(${mix(162, 122, light)} ${mix(50, 34, light)}% ${mix(6, 31, light)}%)` : `hsl(${mix(208, 190, light)} ${mix(45, 30, light)}% ${mix(9, 29, light)}%)`;
+          x.lineWidth = 1.5 * u; x.beginPath(); x.moveTo(px, py); x.lineTo(px + cos(dir) * ln, py + sin(dir) * ln * .8 + 1.5 * u); x.stroke();
+        }
+        if (q > .5 && z > -.5 && rnd() < .5) {
+          x.strokeStyle = on ? `rgba(255,240,214,${.35 + rnd() * .5})` : `rgba(196,212,246,${.3 + rnd() * .45})`;
+          x.lineWidth = (1.6 + rnd() * 1.8) * u; const sl = Math.atan2(ey - y0 + 9 * u, ex || .01), sr = (.6 + rnd() * 1.6) * u; x.beginPath(); x.moveTo(px - cos(sl) * sr, py - 2 * u - sin(sl) * sr); x.lineTo(px + cos(sl) * sr, py - 2 * u + sin(sl) * sr); x.stroke();
+        }
+      }
+    }
+  }
+  const hang = seeded(5);
+  for (let i = 0; i < 19; i++) {
+    const s = .03 + i / 19 * .84, r = mix(tree.r * .84, 8 * u, s ** .92), a = -1.15 + (i * .618 % 1) * 2.3, R = mix(7.5, 4.6, s) * u;
+    const px = sin(a) * r, py = -30 * u - s * (tree.h - 38 * u) + cos(a) * r * .17 + 8 * u, hue = [[352, 72], [40, 80], [338, 55]][Math.floor(hang() * 3)];
+    const o = x.createRadialGradient(px - R * .35, py - R * .4, R * .05, px, py, R), k = on ? 1 : .5;
+    o.addColorStop(0, `hsl(${hue[0]} ${hue[1]}% ${88 * k}%)`); o.addColorStop(.3, `hsl(${hue[0]} ${hue[1]}% ${56 * k}%)`); o.addColorStop(1, `hsl(${hue[0]} ${hue[1]}% ${22 * k}%)`);
+    x.fillStyle = o; x.beginPath(); x.arc(px, py, R, 0, TAU); x.fill();
+  }
+  return c;
+}
+
+function paintWords() {
+  const top = parseFloat(getComputedStyle($("hint")).top) - H * .09 + 14, room = tree.base - tree.h - 24 * u - top;
+  const k = min(room / 244, W / 340, 1.7);
+  words = LINES.map((line, n) => {
+    const size = line.size * k, pad = size * .5, probe = g; probe.font = `${size}px Parisienne`;
+    const w = probe.measureText(line.text).width, c = sheet((w + pad * 2) * D, size * 2 * D), x = c.getContext("2d");
+    x.scale(D, D); x.font = `${size}px Parisienne`; x.textBaseline = "alphabetic";
+    x.fillStyle = "#fff"; x.fillText(line.text, pad, size * 1.3);
+    const px = x.getImageData(0, 0, c.width, c.height).data, spots = [];
+    for (let y = 0; y < c.height; y++) for (let i = 0; i < c.width; i++) if (px[(y * c.width + i) * 4 + 3] > 130) spots.push(i, y);
+    x.clearRect(0, 0, w + pad * 2, size * 2);
+    const f = x.createLinearGradient(0, size * .5, 0, size * 1.5); f.addColorStop(0, "#fffaf0"); f.addColorStop(.6, "#ffe2a0"); f.addColorStop(1, "#ffbe5c");
+    x.shadowColor = "rgba(255,170,70,.75)"; x.shadowBlur = size * .22 * D; x.fillStyle = f; x.fillText(line.text, pad, size * 1.3); x.shadowBlur = size * .06 * D; x.fillText(line.text, pad, size * 1.3);
+    const left = cx - w / 2 - pad, up = top + line.y * k - size * 1.3, rnd = seeded(40 + n), dust = [];
+    for (let i = 0; i < (n === 2 ? 620 : 460) && spots.length; i++) {
+      const j = Math.floor(rnd() * spots.length / 2) * 2, tx = left + spots[j] / D, ty = up + spots[j + 1] / D;
+      // the first two lines pour out of the star; her name is written by the lights of the tree
+      const from = n === 2 ? bulbs[Math.floor(rnd() * bulbs.length)] : { x: cx, y: tree.base - tree.h - 6 * u };
+      dust.push({ x0: from.x, y0: from.y, mx: mix(from.x, tx, .4) + (rnd() - .5) * 190 * u, my: min(from.y, ty) - rnd() * 60 * u + 30 * u, x: tx, y: ty, d: (spots[j] / c.width) * 1.1 + rnd() * .3, s: (2.4 + rnd() * 3.4) * u, p: rnd() * TAU, tw: rnd() < .09 });
+    }
+    return { ...line, c, left, up, dust };
+  });
+}
+
+function build() {
+  W = innerWidth; H = document.body.clientHeight; D = min(devicePixelRatio || 1, 2.5);
+  canvas.width = Math.round(W * D); canvas.height = Math.round(H * D);
+  u = clamp(min(W / 390, H / 700), .5, 1.7); cx = W / 2;
+  tree = { base: H - 146 * u, h: 250 * u, r: 104 * u };
+  box = { x: cx, y: H - 66 * u, w: 108 * u, h: 76 * u };
+  bulbs = [];
+  for (let s = 0; s < 1; s += .0052 + .012 * s * s) { const p = garland(s); if (p.z > -.2) bulbs.push({ ...p, s, spr: [GOLD, GOLD, RED, GOLD, ROSE, ICE][bulbs.length % 6], p: random() * TAU }); }
+  paintBack(); dark = paintTree(false); lit = paintTree(true); paintWords();
+  const n = Math.round(clamp(W * H / 2100, 90, 420) * (calm ? .4 : 1));
+  flakes = Array.from({ length: n }, () => { const z = random() ** 2.4; return { x: random() * W, y: random() * H, z, r: mix(1.3, 5.6, z) * u, v: mix(17, 62, z) * u, p: random() * TAU, a: mix(.8, .5, z) }; });
+  stars = Array.from({ length: 14 }, () => ({ x: random() * W, y: random() * H * .4, p: random() * TAU }));
+  const b = $("gift").style; b.left = box.x - box.w * .75 + "px"; b.top = box.y - box.h * 1.75 + "px"; b.width = box.w * 1.5 + "px"; b.height = box.h * 1.95 + "px";
+}
+
+function spark(x, y, vx, vy, life, size, spr, fall = 60) { if (sparks.length < 520) sparks.push({ x, y, vx, vy, life, max: life, size, spr, fall }); }
+const dot = (spr, x, y, r, a) => { g.globalAlpha = clamp(a); g.drawImage(spr, x - r, y - r, r * 2, r * 2); };
+
+function loop(x, y, side, k) {                         // one loop of the bow
+  const f = g.createLinearGradient(x, y - 26 * u, x + side * 40 * u, y); f.addColorStop(0, "#fff0b8"); f.addColorStop(.45, "#eab54a"); f.addColorStop(1, "#a86a1c");
+  g.fillStyle = f; g.beginPath(); g.moveTo(x, y);
+  g.bezierCurveTo(x + side * 8 * u, y - 34 * u * k, x + side * 48 * u * k, y - 36 * u * k, x + side * 40 * u * k, y - 8 * u * k);
+  g.bezierCurveTo(x + side * 36 * u * k, y + 6 * u, x + side * 12 * u, y + 3 * u, x, y); g.fill();
+  g.fillStyle = "#8c5216"; g.beginPath(); g.moveTo(x + side * 7 * u, y - 5 * u);
+  g.bezierCurveTo(x + side * 14 * u, y - 22 * u * k, x + side * 34 * u * k, y - 24 * u * k, x + side * 31 * u * k, y - 9 * u * k);
+  g.bezierCurveTo(x + side * 27 * u * k, y - 1 * u, x + side * 14 * u, y - 1 * u, x + side * 7 * u, y - 5 * u); g.fill();
+}
+
+function drawLid(t) {
+  const w = box.w * 1.1, h = 21 * u, d = 13 * u;
+  let x = box.x, y = box.y - box.h, r = 0, bow = 1;
+  if (!open) { const q = calm ? 0 : (performance.now() / 1000) % 3.2; if (q < .7) { r = sin(q * 27) * .035 * sin(q / .7 * Math.PI); y -= abs(sin(q * 13.5)) * 3 * u; } }
+  else if (t < LID) { const q = t / LID; r = sin(t * 34) * .03 * q; y += sin(q * Math.PI) * 4 * u; bow = 1 + sin(q * 9) * .07; }
+  else { const q = clamp((t - LID) / .95), e = q * q; x += 117 * u * q; y += -150 * u * 4 * q * (1 - q) * .8 + (box.h - 6 * u) * e; r = q * (TAU + .2); if (q === 1) r = .2 + sin((t - LID - .95) * 16) * .05 * Math.exp(-(t - LID - .95) * 6); }
+  g.save(); g.translate(x, y); g.rotate(r);
+  const top = g.createLinearGradient(0, -d - h / 2, 0, -h / 2); top.addColorStop(0, "#e2525a"); top.addColorStop(1, "#c42f3d");
+  g.fillStyle = top; g.beginPath(); g.moveTo(-w / 2, -h / 2); g.lineTo(-w / 2 + 9 * u, -h / 2 - d); g.lineTo(w / 2 - 9 * u, -h / 2 - d); g.lineTo(w / 2, -h / 2); g.fill();
+  const f = g.createLinearGradient(-w / 2, 0, w / 2, 0); f.addColorStop(0, "#b3202f"); f.addColorStop(.4, "#cf3342"); f.addColorStop(1, "#7d1222");
+  g.fillStyle = f; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 2.5 * u); g.fill();
+  g.fillStyle = "#e5b049"; g.fillRect(-9 * u, -h / 2, 18 * u, h); g.fillStyle = "#f6d17c"; g.beginPath(); g.moveTo(-9 * u, -h / 2); g.lineTo(-8 * u, -h / 2 - d); g.lineTo(8 * u, -h / 2 - d); g.lineTo(9 * u, -h / 2); g.fill();
+  const by = -h / 2 - d * .55;
+  g.fillStyle = "#c98c2e"; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, by); g.quadraticCurveTo(s * 20 * u, by + 2 * u, s * 27 * u, by + 21 * u); g.lineTo(s * 19 * u, by + 17 * u); g.lineTo(s * 14 * u, by + 23 * u); g.quadraticCurveTo(s * 9 * u, by + 9 * u, 0, by); g.fill(); }
+  loop(0, by, -1, bow); loop(0, by, 1, bow);
+  g.fillStyle = "#f8d888"; g.beginPath(); g.ellipse(0, by - 1 * u, 7.5 * u, 7 * u, 0, 0, TAU); g.fill();
+  g.restore();
+}
+
+function drawBox(t) {
+  const { x, y, w, h } = box, up = open && t > LID;
+  if (up) {                                             // the inside, full of light
+    g.fillStyle = "#6d1020"; g.beginPath(); g.moveTo(x - w / 2, y - h); g.lineTo(x - w / 2 + 8 * u, y - h - 12 * u); g.lineTo(x + w / 2 - 8 * u, y - h - 12 * u); g.lineTo(x + w / 2, y - h); g.fill();
+    const f = g.createLinearGradient(0, y - h - 12 * u, 0, y - h); f.addColorStop(0, "#ffcf70"); f.addColorStop(1, "#fff6d8");
+    g.fillStyle = f; g.beginPath(); g.moveTo(x - w / 2 + 5 * u, y - h); g.lineTo(x - w / 2 + 11 * u, y - h - 9 * u); g.lineTo(x + w / 2 - 11 * u, y - h - 9 * u); g.lineTo(x + w / 2 - 5 * u, y - h); g.fill();
+  }
+  const f = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); f.addColorStop(0, "#a51b2b"); f.addColorStop(.4, "#c22a3a"); f.addColorStop(1, "#6e0f1e");
+  g.fillStyle = f; g.beginPath(); g.roundRect(x - w / 2, y - h, w, h, [0, 0, 3 * u, 3 * u]); g.fill();
+  g.fillStyle = "rgba(255,226,190,.5)";                 // tiny snow stars on the paper
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const px = x - w / 2 + (i + .5 + (j % 2 ? .25 : -.2)) * w / 5, py = y - h + (j + .75) * h / 4.3; if (abs(px - x) > 14 * u) { g.save(); g.translate(px, py); for (let a = 0; a < 3; a++) { g.rotate(Math.PI / 3); g.fillRect(-3 * u, -.4 * u, 6 * u, .8 * u); } g.restore(); } }
+  const r = g.createLinearGradient(x - 9 * u, 0, x + 9 * u, 0); r.addColorStop(0, "#c98f34"); r.addColorStop(.4, "#f7d584"); r.addColorStop(1, "#b97c26");
+  g.fillStyle = r; g.fillRect(x - 9 * u, y - h, 18 * u, h);
+  if (!up) { g.fillStyle = "rgba(40,0,14,.35)"; g.fillRect(x - w / 2, y - h + 10 * u, w, 5 * u); }
+  g.fillStyle = "#dde7fb"; g.beginPath(); g.moveTo(x - w / 2 - 9 * u, y + 5 * u);   // snow banked against it
+  for (let i = 0; i <= 12; i++) g.lineTo(x - w / 2 - 9 * u + i * (w + 18 * u) / 12, y - (3 + 3 * sin(i * 1.9) + (i % 12 ? 0 : -5)) * u);
+  g.lineTo(x + w / 2 + 9 * u, y + 5 * u); g.quadraticCurveTo(x, y + 9 * u, x - w / 2 - 9 * u, y + 5 * u); g.fill();
+}
+
+function drawStar(on, now) {
+  const x = cx, y = tree.base - tree.h - 6 * u, R = 17 * u;
+  if (on > 0) {
+    g.globalCompositeOperation = "lighter"; dot(WARM, x, y, (74 + 6 * sin(now * 1.7)) * u, on * .85);
+    g.globalAlpha = on * .5; g.fillStyle = "#ffdf9a";
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + (calm ? 0 : now * .05), L = (i % 2 ? 30 : 46) * u * (1 + .08 * sin(now * 2 + i)); g.beginPath(); g.moveTo(x + cos(a + 1.57) * 1.6 * u, y + sin(a + 1.57) * 1.6 * u); g.lineTo(x + cos(a) * L, y + sin(a) * L); g.lineTo(x - cos(a + 1.57) * 1.6 * u, y - sin(a + 1.57) * 1.6 * u); g.fill(); }
+    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * TAU - Math.PI / 2, b = (i + 1) / 10 * TAU - Math.PI / 2, ra = i % 2 ? R * .43 : R, rb = i % 2 ? R : R * .43;
+    g.fillStyle = `hsl(42 ${mix(28, 95, on)}% ${(i % 2 ? mix(38, 64, on) : mix(56, 84, on))}%)`;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + cos(a) * ra, y + sin(a) * ra); g.lineTo(x + cos(b) * rb, y + sin(b) * rb); g.fill();
+  }
+}
+
+let fired = {}, last = 0;
+const once = (k, yes) => yes && !fired[k] && (fired[k] = true);
+
+function comet(t) {                                     // where the light is on its way to the star
+  const q = (t - CLIMB) / (STAR - CLIMB); if (q < 0 || q > 1) return null;
+  const s = clamp((q - .1) / .9), p = garland(s), k = ease(q / .1);
+  return { x: mix(box.x, p.x, k), y: mix(box.y - box.h, p.y, k), z: k < 1 ? 1 : p.z, s: q < .1 ? -1 : s };
+}
+
+function frame(ms) {
+  requestAnimationFrame(frame);
+  const dt = min(.05, (ms - last) / 1000 || 0), now = ms / 1000; last = ms;
+  if (open && !waiting) {
+    T += dt;
+    if (!music.paused && !music.ended && music.currentTime > 0) { const e = music.currentTime - T; T += abs(e) > .4 ? e : e * .06; }
+  }
+  const t = open ? T : 0, c = open ? comet(t) : null, level = !open ? -1 : t >= STAR ? 1.2 : c ? c.s : -1;
+  const full = open ? ease((t - CLIMB) / (STAR - CLIMB)) : 0, flash = max(0, 1 - abs(t - STAR - .15) / .9) * (t > STAR - .3 ? 1 : 0) + max(0, 1 - abs(t - 21) / 1.2) * .7;
+
+  g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+  g.drawImage(back, 0, 0, W, H);
+  g.globalCompositeOperation = "lighter";
+  for (const s of stars) dot(ICE, s.x, s.y, 3.4 * u, .25 + .45 * sin(now * 1.3 + s.p));
+  if (full > 0) {                                       // warm light on the snow and in the air
+    dot(WARM, cx, tree.base - 90 * u, 250 * u, full * (.34 + flash * .25));
+    g.save(); g.translate(cx, tree.base + 20 * u); g.scale(1, .3); dot(WARM, 0, 0, 230 * u, full * .5); g.restore();
+  }
+  g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+
+  if (c) {
+    g.globalCompositeOperation = "lighter"; if (c.z < 0) dot(GOLD, c.x, c.y, 26 * u, .9); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+    for (let i = 0; i < 3; i++) spark(c.x, c.y, (random() - .5) * 46 * u, (random() - .5) * 46 * u, .5 + random() * .9, (2 + random() * 5) * u, random() < .75 ? GOLD : ICE, 26);
+  }
+  const tw = dark.width / D, th = dark.height / D, tx = cx - tw / 2, ty = tree.base + 30 * u - th;
+  g.drawImage(dark, tx, ty, tw, th);
+  if (level > 0) {                                      // the tree wakes up from the bottom as the light passes
+    const edge = clamp((tree.base - 26 * u - level * (tree.h - 38 * u) - ty) / th, 0, 1), soft = .12, n = 10;
+    const cut = v => Math.round(clamp(v) * dark.height);
+    const strip = (a, b, alpha) => { if (b > a) { g.globalAlpha = alpha; g.drawImage(lit, 0, a, lit.width, b - a, tx, ty + a / D, tw, (b - a) / D); } };
+    if (level > 1) strip(0, dark.height, 1);
+    else { for (let i = 0; i < n; i++) strip(cut(edge + soft * i / n), cut(edge + soft * (i + 1) / n), (i + .5) / n); strip(cut(edge + soft), dark.height, 1); }
+    g.globalAlpha = 1;
+  }
+  g.globalCompositeOperation = "lighter";
+  for (const b of bulbs) {
+    if (level < b.s) { g.globalCompositeOperation = "source-over"; g.globalAlpha = .55; g.fillStyle = "#93a5cf"; g.beginPath(); g.arc(b.x, b.y, 1.5 * u, 0, TAU); g.fill(); g.globalCompositeOperation = "lighter"; continue; }
+    const pop = max(0, 1 - (level - b.s) * 9) * (c ? 1 : 0);
+    dot(b.spr, b.x, b.y, (9.5 + pop * 12 + flash * 5) * u, .72 + .28 * sin(now * 2.1 + b.p));
+  }
+  g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+  drawStar(open ? ease((t - STAR + .05) / .35) : 0, now);
+
+  const beam = open && t > LID ? ease((t - LID) / .3) * mix(1, .3, ease((t - 2.4) / 4)) : 0;
+  drawBox(t);
+  if (beam > 0) {
+    g.globalCompositeOperation = "lighter"; const y = box.y - box.h, L = 210 * u, f = g.createLinearGradient(0, y, 0, y - L); f.addColorStop(0, "rgba(255,206,120,.75)"); f.addColorStop(.35, "rgba(255,184,90,.25)"); f.addColorStop(1, "rgba(255,170,80,0)");
+    g.fillStyle = f;
+    for (const k of [1, .62, .3]) { g.globalAlpha = beam * .5; g.beginPath(); g.moveTo(box.x - box.w * .45 * k, y); g.lineTo(box.x - box.w * 1.05 * k, y - L); g.lineTo(box.x + box.w * 1.05 * k, y - L); g.lineTo(box.x + box.w * .45 * k, y); g.fill(); }
+    dot(WARM, box.x, y, 84 * u, beam); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+    if (random() < .12) spark(box.x + (random() - .5) * box.w * .7, y, (random() - .5) * 14 * u, -(26 + random() * 40) * u, 1.6 + random(), (2 + random() * 3) * u, GOLD, -4);
+  }
+  drawLid(t);
+
+  if (open) {
+    if (once("lid", t > LID)) for (let i = 0; i < 110; i++) { const a = -Math.PI / 2 + (random() - .5) * 1.7, v = (90 + random() * 270) * u; spark(box.x + (random() - .5) * 50 * u, box.y - box.h, cos(a) * v, sin(a) * v, .9 + random() * 1.3, (2.5 + random() * 5) * u, [GOLD, GOLD, ICE, ROSE][i % 4], 190); }
+    if (once("star", t > STAR)) for (let i = 0; i < 90; i++) { const a = random() * TAU, v = (30 + random() * 150) * u; spark(cx, tree.base - tree.h - 6 * u, cos(a) * v, sin(a) * v, .8 + random() * 1.4, (2.5 + random() * 5) * u, i % 3 ? GOLD : ICE, 50); }
+    for (const w of words) if (once(w.text, t > w.at)) $("words").textContent += w.text + ". ";
+    if (once("end", t > END)) $("again").hidden = false;
+  }
+  g.globalCompositeOperation = "lighter";
+  if (c && c.z >= 0) { dot(GOLD, c.x, c.y, 30 * u, 1); dot(WARM, c.x, c.y, 60 * u, .6); }
+  sparks = sparks.filter(p => (p.life -= dt) > 0);
+  for (const p of sparks) { p.vy += p.fall * u * dt; p.vx *= 1 - 1.1 * dt; p.vy *= 1 - 1.1 * dt; p.x += p.vx * dt; p.y += p.vy * dt; dot(p.spr, p.x, p.y, p.size, p.life / p.max * 1.3); }
+
+  if (open) for (const w of words) {
+    const e = t - w.at; if (e < 0) continue;
+    g.globalCompositeOperation = "source-over";
+    const n = 24, cw = w.c.width;
+    if (e > 3.2) { g.globalAlpha = 1; g.drawImage(w.c, w.left, w.up, cw / D, w.c.height / D); }
+    else for (let i = 0; i < n; i++) { const a = Math.round(i * cw / n), b = Math.round((i + 1) * cw / n), k = ease((e - 1.15 - i / n * 1.1) / .8); if (k > 0) { g.globalAlpha = k; g.drawImage(w.c, a, 0, b - a, w.c.height, w.left + a / D, w.up, (b - a) / D, w.c.height / D); } }
+    g.globalCompositeOperation = "lighter";
+    for (const p of w.dust) {
+      const q = ease((e - p.d) / 1.25); if (q <= 0) continue;
+      const left = 1 - ease((e - p.d - 1.4) / 1.3), a = left > 0 ? left : 0;
+      if (a > 0) { const i = 1 - q; dot(GOLD, i * i * p.x0 + 2 * i * q * p.mx + q * q * p.x, i * i * p.y0 + 2 * i * q * p.my + q * q * p.y, p.s, a * min(1, q * 6) * .9); }
+      else if (p.tw) { const k = sin(now * 1.6 + p.p); if (k > .55) dot(GOLD, p.x, p.y, p.s * 1.7, (k - .55) * 2); }
+    }
+  }
+  g.globalCompositeOperation = "source-over";
+  const wind = sin(now * .23) * 9 * u;
+  for (const f of flakes) {
+    f.y += f.v * dt; f.x += (wind * (.5 + f.z) + sin(now * .9 + f.p) * 9 * u) * dt;
+    if (f.y > H + 8) { f.y = -8; f.x = random() * W; } if (f.x > W + 8) f.x = -8; else if (f.x < -8) f.x = W + 8;
+    dot(FLAKE, f.x, f.y, f.r, f.a);
+  }
+  g.globalAlpha = 1;
+}
+
+function start() {
+  open = true; T = 0; fired = {}; sparks = []; waiting = true;
+  $("gift").hidden = $("again").hidden = true; $("hint").classList.add("gone"); $("words").textContent = "";
+  const go = () => { waiting = false; };
+  music.currentTime = 0; music.play().then(go, go); setTimeout(go, 900);   // never let slow music hold up the gift
+}
+$("gift").addEventListener("click", start);
+$("again").addEventListener("click", start);
+document.addEventListener("pointerdown", e => {         // after it is open, a tap anywhere throws a handful of sparks
+  if (!open || e.target.id === "again") return;
+  for (let i = 0; i < 22; i++) { const a = random() * TAU, v = (20 + random() * 110) * u; spark(e.clientX, e.clientY, cos(a) * v, sin(a) * v, .6 + random(), (2 + random() * 5) * u, [GOLD, ROSE, ICE][i % 3], 70); }
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) music.pause(); else if (open && T < 39) music.play().catch(() => {}); });
+let later; addEventListener("resize", () => { clearTimeout(later); later = setTimeout(build, 180); });
+const begin = () => { build(); requestAnimationFrame(frame); };
+document.fonts.load("40px Parisienne").then(begin, begin);
+}
+</script>
+</body>
+</html>
