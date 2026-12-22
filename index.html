@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sunflowers for Maya</title>
+<meta name="claude:search" content="A one-screen love note for Maya. Tap the button and a short vertical video plays with music: a sunflower bouquet made of tiny letters blooms, a pink butterfly lands on it, and the words I love you Maya are written in gold on black.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050407">
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;height:100vh;height:100dvh;background:#050407;color:#ffe08a;overflow:hidden;display:grid;place-items:center;font:18px/1.4 Georgia,"Times New Roman",serif}
+main{position:relative;height:100%;width:100%;display:grid;place-items:center}
+video{display:block;width:100%;height:100%;object-fit:contain;background:#050407}
+button{position:absolute;left:50%;bottom:max(7%,28px);transform:translateX(-50%);min-height:56px;padding:0 30px;border:0;border-radius:28px;background:#ffc93c;color:#3a1206;font:inherit;font-size:20px;white-space:nowrap;cursor:pointer;box-shadow:0 0 44px #ffb42a66}
+button:focus-visible{outline:3px solid #ff7d9c;outline-offset:4px}
+button[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<video id="film" src="sunflowers-for-maya.mp4" poster="poster.jpg" playsinline preload="auto" aria-label="A sunflower bouquet blooms and the words I love you Maya appear"></video>
+<button id="open">Maya, open your flowers</button>
+</main>
+<script>
+{
+  const film = document.getElementById("film"), open = document.getElementById("open");
+  open.addEventListener("click", () => {
+    film.currentTime = 0;
+    film.play().then(() => { open.hidden = true; }).catch(() => { film.controls = true; open.hidden = true; });
+  });
+  film.addEventListener("ended", () => { open.textContent = "Watch it again"; open.hidden = false; });
+  film.addEventListener("click", () => { if (open.hidden && !film.controls) film.paused ? film.play() : film.pause(); });
+}
+</script>
+</body>
+</html>
