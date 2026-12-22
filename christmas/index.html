@@ -27,6 +27,10 @@ button[hidden]{display:none}
 #again{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:44px;padding:0 22px;border-radius:22px;background:#0f1a40;white-space:nowrap}
 button:focus-visible{outline:3px solid #ffd77a;outline-offset:3px}
 #words{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* only when opened from the bouquet in maya/ */
+.gift #hint{top:calc(env(safe-area-inset-top) + 9% + 36px)}
+.gift-end #again{left:auto;right:calc(50% + 5px);transform:none;bottom:calc(env(safe-area-inset-bottom) + 16px);min-height:54px;border-radius:27px;font-size:17px;padding:0 20px}
+.gift-end .gift-next{left:calc(50% + 5px);transform:none;padding:0 20px;font-size:17px}
 </style>
 </head>
 <body>
@@ -36,6 +40,7 @@ button:focus-visible{outline:3px solid #ffd77a;outline-offset:3px}
 <button id="again" hidden>Open it again</button>
 <p id="words" aria-live="polite"></p>
 <audio id="music" src="music.m4a" preload="auto"></audio>
+<script src="../maya/gift.js" data-piece="christmas" data-home="../maya/"></script>
 <script>
 {
 // The words, and the second each line starts to appear (the music changes there).
@@ -323,7 +328,7 @@ function frame(ms) {
     if (once("lid", t > LID)) for (let i = 0; i < 110; i++) { const a = -Math.PI / 2 + (random() - .5) * 1.7, v = (90 + random() * 270) * u; spark(box.x + (random() - .5) * 50 * u, box.y - box.h, cos(a) * v, sin(a) * v, .9 + random() * 1.3, (2.5 + random() * 5) * u, [GOLD, GOLD, ICE, ROSE][i % 4], 190); }
     if (once("star", t > STAR)) for (let i = 0; i < 90; i++) { const a = random() * TAU, v = (30 + random() * 150) * u; spark(cx, tree.base - tree.h - 6 * u, cos(a) * v, sin(a) * v, .8 + random() * 1.4, (2.5 + random() * 5) * u, i % 3 ? GOLD : ICE, 50); }
     for (const w of words) if (once(w.text, t > w.at)) $("words").textContent += w.text + ". ";
-    if (once("end", t > END)) $("again").hidden = false;
+    if (once("end", t > END)) { $("again").hidden = false; window.gift?.end(); }
   }
   g.globalCompositeOperation = "lighter";
   if (c && c.z >= 0) { dot(GOLD, c.x, c.y, 30 * u, 1); dot(WARM, c.x, c.y, 60 * u, .6); }
@@ -356,7 +361,7 @@ function frame(ms) {
 
 function start() {
   open = true; T = 0; fired = {}; sparks = []; waiting = true;
-  $("gift").hidden = $("again").hidden = true; $("hint").classList.add("gone"); $("words").textContent = "";
+  $("gift").hidden = $("again").hidden = true; $("hint").classList.add("gone"); $("words").textContent = ""; window.gift?.end(false);
   const go = () => { waiting = false; };
   music.currentTime = 0; music.play().then(go, go); setTimeout(go, 900);   // never let slow music hold up the gift
 }

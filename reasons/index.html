@@ -43,6 +43,10 @@ dialog::backdrop{background:none}
 #paper p{margin:0;max-height:52dvh;overflow:auto;font:600 38px/1.15 Caveat,"Bradley Hand",cursive;overflow-wrap:anywhere;white-space:pre-line}
 #paper svg{position:absolute;top:-22px;width:52px;height:48px}
 .petal{position:absolute;width:16px;height:28px;border-radius:100% 0;background:#ffc22e;pointer-events:none}
+/* only when opened from the bouquet in maya/ */
+.gift header{top:calc(4.5% + env(safe-area-inset-top) + 30px)}
+.gift-end #take{bottom:calc(env(safe-area-inset-bottom) + 78px);min-height:46px;font-size:17px}
+.gift #jar{height:min(46%,125vw);bottom:max(16.5%,calc(env(safe-area-inset-bottom) + 130px))}
 </style>
 </head>
 <body>
@@ -57,6 +61,7 @@ dialog::backdrop{background:none}
   <div id="paper"><svg viewBox="0 0 52 48" aria-hidden="true"><path d="M26 46C8 32 1 23 3 13 6 0 21 0 26 11 31 0 46 0 49 13 51 23 44 32 26 46Z" fill="#d8324f"/><path d="M9 15C10 8 16 7 19 10" fill="none" stroke="#ff9aa5" stroke-width="3" stroke-linecap="round"/></svg><p id="words"></p></div>
   <button id="keep" class="pill">Fold it up</button>
 </dialog>
+<script src="../maya/gift.js" data-piece="reasons" data-home="../maya/"></script>
 <script src="reasons.js"></script>
 <script>
 {
@@ -162,7 +167,7 @@ function label() {
 async function take() {
   if (busy) return;
   document.body.classList.add("started");
-  if (opened === N) { opened = 0; $("bouquet").setAttribute("visibility", "hidden"); pile.forEach((p, i) => { p.style.visibility = ""; if (!calm) p.animate([{opacity: 0}, {opacity: 1}], {duration: 300, delay: i*60, fill: "backwards"}); }); label(); return; }
+  if (opened === N) { window.gift?.end(false); opened = 0; $("bouquet").setAttribute("visibility", "hidden"); pile.forEach((p, i) => { p.style.visibility = ""; if (!calm) p.animate([{opacity: 0}, {opacity: 1}], {duration: 300, delay: i*60, fill: "backwards"}); }); label(); return; }
   busy = true;
   const i = opened++, from = pile[N-1-i], box = from.getBoundingClientRect(), text = REASONS[i];
   chime(TUNE[i % TUNE.length]);
@@ -203,7 +208,7 @@ $("jar").onclick = $("take").onclick = take;
 $("keep").onclick = () => $("note").close();
 $("note").onclick = e => { if (e.target === $("note") && !busy) $("note").close(); };
 $("note").addEventListener("close", () => {
-  if (opened === N) petals();
+  if (opened === N) { petals(); window.gift?.end(); }
   else if (!calm) $("pile").animate([{transform: "none"}, {transform: "translateY(-5px)"}, {transform: "translateY(0)"}], 260);
 });
 label();

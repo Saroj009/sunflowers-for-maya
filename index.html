@@ -15,6 +15,10 @@ video{display:block;width:100%;height:100%;object-fit:contain;background:#050407
 button{position:absolute;left:50%;bottom:max(7%,28px);transform:translateX(-50%);min-height:56px;padding:0 30px;border:0;border-radius:28px;background:#ffc93c;color:#3a1206;font:inherit;font-size:20px;white-space:nowrap;cursor:pointer;box-shadow:0 0 44px #ffb42a66}
 button:focus-visible{outline:3px solid #ff7d9c;outline-offset:4px}
 button[hidden]{display:none}
+/* only when opened from the bouquet in maya/ */
+.gift-end #film{height:calc(100% - 96px);align-self:start}
+.gift-end #open{position:fixed;left:auto;right:calc(50% + 5px);transform:none;bottom:calc(env(safe-area-inset-bottom) + 16px);min-height:54px;padding:0 20px;font-size:17px;box-shadow:none}
+.gift-end .gift-next{left:calc(50% + 5px);transform:none;padding:0 20px;font-size:17px}
 </style>
 </head>
 <body>
@@ -22,14 +26,15 @@ button[hidden]{display:none}
 <video id="film" src="sunflowers-for-maya.mp4" poster="poster.jpg" playsinline preload="auto" aria-label="A sunflower bouquet blooms and the words I love you Maya appear"></video>
 <button id="open">Maya, open your flowers</button>
 </main>
+<script src="maya/gift.js" data-piece="flowers" data-home="maya/"></script>
 <script>
 {
   const film = document.getElementById("film"), open = document.getElementById("open");
   open.addEventListener("click", () => {
-    film.currentTime = 0;
+    film.currentTime = 0; window.gift?.end(false);
     film.play().then(() => { open.hidden = true; }).catch(() => { film.controls = true; open.hidden = true; });
   });
-  film.addEventListener("ended", () => { open.textContent = "Watch it again"; open.hidden = false; });
+  film.addEventListener("ended", () => { open.textContent = "Watch it again"; open.hidden = false; if (window.gift) { gift.end(); film.currentTime = film.duration - 1.4; } });
   film.addEventListener("click", () => { if (open.hidden && !film.controls) film.paused ? film.play() : film.pause(); });
 }
 </script>

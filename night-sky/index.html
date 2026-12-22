@@ -27,6 +27,9 @@ button{min-height:56px;padding:0 32px;border:0;border-radius:28px;background:#ff
 #again{position:fixed;left:50%;transform:translateX(-50%);bottom:max(24px,calc(env(safe-area-inset-bottom) + 12px));min-height:44px;padding:0 20px;font-size:17px;background:#0b1730cc;color:#fff3d6}
 button:focus-visible{outline:3px solid #fff;outline-offset:4px}
 .off{opacity:0!important;visibility:hidden;pointer-events:none}
+/* only when opened from the bouquet in maya/ */
+.gift-end #again{left:auto;right:calc(50% + 5px);transform:none;bottom:calc(env(safe-area-inset-bottom) + 16px);min-height:54px}
+.gift-end .gift-next{left:calc(50% + 5px);transform:none;padding:0 20px;font-size:17px}
 </style>
 </head>
 <body>
@@ -37,6 +40,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:4px}
 </header>
 <p id="hint" aria-live="polite"></p>
 <button id="again" class="off">Watch it again</button>
+<script src="../maya/gift.js" data-piece="night-sky" data-home="../maya/"></script>
 <script src="music.js"></script>
 <script src="sky.js"></script>
 </body>

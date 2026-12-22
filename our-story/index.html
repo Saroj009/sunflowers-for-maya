@@ -77,6 +77,9 @@ time,.when{display:block;margin-top:12px;font-weight:700;font-size:17px;line-hei
 .bar[hidden]{display:none}
 .bar button{min-height:46px;font-size:17px;padding:3px 20px 0;background:#141d3dd9}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;transition-delay:0s!important}}
+/* only when opened from the bouquet in maya/ */
+.gift-end .bar{bottom:calc(80px + env(safe-area-inset-bottom))}
+.gift .end{padding-bottom:160px}
 </style>
 </head>
 <body>
@@ -101,6 +104,7 @@ time,.when{display:block;margin-top:12px;font-weight:700;font-size:17px;line-hei
 </main>
 <div class="bar" hidden><button id="walk">Pause</button><button id="sound">Sound off</button></div>
 <audio id="song" src="music.m4a" loop preload="auto"></audio>
+<script src="../maya/gift.js" data-piece="our-story" data-home="../maya/"></script>
 <script src="story.js"></script>
 <script>
 {
@@ -234,7 +238,7 @@ time,.when{display:block;margin-top:12px;font-weight:700;font-size:17px;line-hei
     moveTo(to, to == stops.at(-1) && (() => setWalking(false)));
   }
   const atEnd = () => scrollY > stops.at(-1) - 60;
-  const label = () => { walkButton.textContent = walking ? "Pause" : atEnd() ? "Play again" : "Play"; };
+  const label = () => { walkButton.textContent = walking ? "Pause" : atEnd() ? "Play again" : "Play"; window.gift?.end(stops.length > 1 && atEnd()); };
   function setWalking(on) {
     walking = on; if (!on) going++;
     last = phrase(); label();

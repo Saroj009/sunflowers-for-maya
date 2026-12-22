@@ -196,7 +196,7 @@
   }
   function open() {
     reset(); sound(); if (music) { music.song = null; music.bar = 0; music.next = music.ctx.currentTime + .05; }
-    title.classList.add("off"); start.classList.add("off"); again.classList.add("off");
+    title.classList.add("off"); start.classList.add("off"); again.classList.add("off"); window.gift?.end(false);
     phase = "trace"; fly(zoomTo(letters[0]), 3.6); waitSince = now + 3.6;
   }
   const ready = () => phase === "trace" && !doneAt && (!to || now - moveAt > moveFor * .8);
@@ -233,7 +233,7 @@
     }
     if (phase === "end") {
       if (now - endAt > 14 && !wished) hint.classList.add("high"), say("Touch the sky and make a wish");
-      if (now - endAt > 24) again.classList.remove("off"), say("");
+      if (now - endAt > 24) again.classList.remove("off"), say(""), window.gift?.end();
     }
     if (phase !== "trace" && now > nextMeteor && !calm) { shoot(W * (.45 + .6 * Math.random()), H * (.02 + .14 * Math.random())); nextMeteor = now + 6 + Math.random() * 7; }
     meteors = meteors.filter(m => now - m.at < m.life + .5);
